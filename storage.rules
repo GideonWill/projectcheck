@@ -1,0 +1,46 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return firestore.get(
+        /databases/(default)/documents/profiles/$(request.auth.uid)
+      ).data;
+    }
+
+    function job(jobId) {
+      return firestore.get(
+        /databases/(default)/documents/jobs/$(jobId)
+      ).data;
+    }
+
+    function canReadJob(jobId) {
+      return signedIn() &&
+        profile().role in ['measurement', 'estimator', 'preparation', 'installer', 'admin'] &&
+        (profile().role != 'installer' ||
+          job(jobId).stage in ['approved', 'installed']) &&
+        (profile().role != 'preparation' ||
+          job(jobId).stage == 'approved');
+    }
+
+    function canUploadToJob(jobId) {
+      return signedIn() &&
+        profile().role in ['measurement', 'estimator', 'installer', 'admin'] &&
+        (profile().role == 'admin' ||
+          profile().role == 'estimator' ||
+          (profile().role == 'measurement' &&
+            job(jobId).created_by == request.auth.uid &&
+            job(jobId).stage == 'measured'));
+    }
+
+    match /job-files/{jobId}/{fileName} {
+      allow read: if canReadJob(jobId);
+      allow create: if canUploadToJob(jobId);
+      allow update: if false;
+      allow delete: if signedIn() && profile().role == 'admin';
+    }
+  }
+}
