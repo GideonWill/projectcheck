@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { getFirebaseClient, isFirebaseClientConfigured } from '@/lib/firebase/client';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { Lock, Mail, LogIn, Blinds, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, LogIn, Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -71,9 +71,13 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950 px-4 py-8">
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-8">
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-12 w-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-            <Blinds className="h-6 w-6" />
-          </div>
+          <img
+            src="/icons/icon.svg"
+            alt="Project Status Check logo"
+            width={48}
+            height={48}
+            className="h-12 w-12 shrink-0 rounded-xl"
+          />
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
               Project Status Check

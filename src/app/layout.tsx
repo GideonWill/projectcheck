@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   title: 'Project Status Check',
   description: 'Measurement, estimation, and installation tracking for curtains and blinds',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/icons/icon.svg',
+    apple: '/icons/icon-192.png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

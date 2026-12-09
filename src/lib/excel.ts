@@ -275,75 +275,113 @@ export function buildEstimateWorkbook(job: JobWithRelations): XLSX.WorkBook {
   const sortedWindows = [...job.windows].sort((a, b) => a.position - b.position);
   const headers = [
     'Sr No.',
-    'Width (cm)',
-    'Length (cm)',
+    'Width',
+    'Length',
     'Location',
     'Type',
-    'CURTAINS (yards)',
-    'VOILE (yards)',
+    'CURTAINS',
+    'VOILE',
     'Fabric codes',
-    'Remarks',
   ];
 
-  const aoa: (string | number | null | { f: string })[][] = [headers];
+  const aoa: (string | number | null | { f: string })[][] = [
+    [`${job.client_name} client`],
+    [],
+    headers,
+  ];
 
-  for (const w of sortedWindows) {
-    const widthNum = parseFirstNumber(w.width_text);
-    const lengthNum = parseFirstNumber(w.length_text);
-    const remarks =
-      w.remarks?.trim() || extractBracketRemarks(w.width_text, w.length_text) || '';
-
+  for (const [index, w] of sortedWindows.entries()) {
     aoa.push([
-      w.position,
-      widthNum,
-      lengthNum,
+      index + 1,
+      w.width_text,
+      w.length_text,
       w.location,
       w.type,
       w.type === 'curtain' ? w.curtain_yards : null,
       w.type === 'curtain' ? w.voile_yards : null,
       w.fabric_code ?? '',
-      remarks,
     ]);
   }
 
-  const firstDataRow = 2;
-  const lastDataRow = Math.max(firstDataRow, sortedWindows.length + 1);
+  const firstDataRow = 4;
+  const lastDataRow = sortedWindows.length + 3;
   const totalRow: (string | number | null | { f: string })[] = [
     'TOTAL',
     null,
     null,
     null,
     null,
-    sortedWindows.length > 0 ? { f: `SUM(F${firstDataRow}:F${lastDataRow})` } : 0,
-    sortedWindows.length > 0 ? { f: `SUM(G${firstDataRow}:G${lastDataRow})` } : 0,
-    null,
+    sortedWindows.length > 0
+      ? { f: `SUM(F${firstDataRow}:F${lastDataRow})` }
+      : 0,
+    sortedWindows.length > 0
+      ? { f: `SUM(G${firstDataRow}:G${lastDataRow})` }
+      : 0,
     null,
   ];
   aoa.push(totalRow);
 
-  // Blank row + metadata block below the table
   aoa.push([]);
-  aoa.push(['Client', job.client_name]);
+  const remarksHeadingRow = aoa.length + 1;
+  aoa.push(['Remarks']);
+
+  const remarkRows: number[] = [];
+  if (job.notes?.trim()) {
+    aoa.push([`Project: ${job.notes.trim()}`]);
+    remarkRows.push(aoa.length);
+  }
+
+  for (const [index, w] of sortedWindows.entries()) {
+    const remarks = w.remarks?.trim();
+    const dimensions = `${w.width_text} ${w.length_text}`;
+    if (remarks && !dimensions.includes(remarks)) {
+      aoa.push([`Window ${index + 1} - ${w.location}: ${remarks}`]);
+      remarkRows.push(aoa.length);
+    }
+  }
+
+  aoa.push([]);
+  const projectDetailsHeadingRow = aoa.length + 1;
+  aoa.push(['Project details']);
   aoa.push(['Phone', job.phone ?? '']);
   aoa.push(['Address', job.address ?? '']);
   aoa.push(['Install date', formatDateTimeAccra(job.install_at)]);
   aoa.push(['Taken by', job.measured_by ?? '']);
   aoa.push(['Machine to site', job.sewing_machine ? 'Yes' : 'No']);
   aoa.push(['Other items', (job.extras ?? []).join(', ')]);
-  aoa.push(['Notes', job.notes ?? '']);
 
   const worksheet = XLSX.utils.aoa_to_sheet(aoa);
   worksheet['!cols'] = [
     { wch: 8 },
-    { wch: 12 },
-    { wch: 12 },
+    { wch: 18 },
+    { wch: 22 },
     { wch: 24 },
-    { wch: 10 },
+    { wch: 12 },
     { wch: 16 },
-    { wch: 14 },
     { wch: 16 },
-    { wch: 24 },
+    { wch: 18 },
   ];
+
+  worksheet['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+    { s: { r: remarksHeadingRow - 1, c: 0 }, e: { r: remarksHeadingRow - 1, c: 7 } },
+    ...remarkRows.map((row) => ({
+      s: { r: row - 1, c: 0 },
+      e: { r: row - 1, c: 7 },
+    })),
+    {
+      s: { r: projectDetailsHeadingRow - 1, c: 0 },
+      e: { r: projectDetailsHeadingRow - 1, c: 7 },
+    },
+  ];
+
+  const totalRowNumber = sortedWindows.length + 4;
+  for (let row = firstDataRow; row <= totalRowNumber; row += 1) {
+    for (const column of ['F', 'G']) {
+      const cell = worksheet[`${column}${row}`];
+      if (cell) cell.z = '0.##"yards"';
+    }
+  }
 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Estimate');

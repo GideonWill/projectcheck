@@ -215,7 +215,7 @@ describe('Packing checklist generator (Section 9 & 13)', () => {
 });
 
 describe('Excel exports (Section 11 & 13)', () => {
-  it('builds single-job Estimate sheet with numeric dimensions and SUM formulas', () => {
+  it('builds a measurement-style Estimate sheet with remarks below the table', () => {
     const job: JobWithRelations = {
       id: 'j1',
       code: 'CUR-001',
@@ -257,7 +257,7 @@ describe('Excel exports (Section 11 & 13)', () => {
           curtain_yards: null,
           voile_yards: null,
           fabric_code: 'GS-26',
-          remarks: null,
+          remarks: 'Check corner clearance',
         },
       ],
       checklist_ticks: [],
@@ -266,14 +266,28 @@ describe('Excel exports (Section 11 & 13)', () => {
     const estWb = buildEstimateWorkbook(job);
     expect(estWb.SheetNames).toEqual(['Estimate']);
     const sheet = estWb.Sheets['Estimate'];
-    // Width & length numeric cells on row 2
-    expect(sheet['B2'].v).toBe(370);
-    expect(sheet['C2'].v).toBe(735);
-    expect(sheet['I2'].v).toBe('(automation)');
-    // TOTAL row formulas on row 4 (1 header + 2 windows + 1 total)
-    expect(sheet['A4'].v).toBe('TOTAL');
-    expect(sheet['F4'].f).toBe('SUM(F2:F3)');
-    expect(sheet['G4'].f).toBe('SUM(G2:G3)');
+    expect(sheet['A1'].v).toBe('Dr Frank Adjiringanor Demargo client');
+    expect(sheet['A3'].v).toBe('Sr No.');
+    expect(sheet['B3'].v).toBe('Width');
+    expect(sheet['H3'].v).toBe('Fabric codes');
+    expect(sheet['B4'].v).toBe('370cm');
+    expect(sheet['C4'].v).toBe('735cm (automation)');
+    expect(sheet['A5'].v).toBe(2);
+    expect(sheet['F4'].v).toBe(42.5);
+    expect(sheet['F4'].z).toBe('0.##"yards"');
+    expect(sheet['H5'].v).toBe('GS-26');
+    expect(sheet['A6'].v).toBe('TOTAL');
+    expect(sheet['F6'].f).toBe('SUM(F4:F5)');
+    expect(sheet['G6'].f).toBe('SUM(G4:G5)');
+    expect(sheet['A8'].v).toBe('Remarks');
+    expect(sheet['A9'].v).toBe('Project: Visit 1 tracks, visit 2 curtains');
+    expect(sheet['A10'].v).toBe('Window 2 - Kitchen: Check corner clearance');
+    expect(sheet['A12'].v).toBe('Project details');
+    expect(sheet['A13'].v).toBe('Phone');
+    expect(sheet['!merges']).toContainEqual({
+      s: { r: 0, c: 0 },
+      e: { r: 0, c: 7 },
+    });
 
     const manyWb = buildManyJobsWorkbook([job]);
     expect(manyWb.SheetNames).toEqual(['Jobs', 'Windows', 'Fabric totals']);
